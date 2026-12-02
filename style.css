@@ -247,6 +247,13 @@ tooltip label {
     animation-direction: alternate;
 }
 
+/* Headless low-battery watcher: no visible button, just the interval callback. */
+#custom-battery-guard {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
 /* 4b. Battery Health (left cluster): share of the original design capacity */
 #custom-battery-health.good {
     color: #8cd867;

@@ -78,6 +78,13 @@ A sleek, ultra-compact Waybar configuration (26px min-height) designed for **Hyp
     crimson `󱊡` (<50%), so a worn pack can never be mistaken for a healthy one.
   - Disk colour escalates with utilisation: teal ➔ gold (`warning`) ➔ apricot (`critical`) ➔ crimson (`full`).
   - Click the disk chip to open `df -h /` in Kitty.
+- **🔋 Low-Battery Guard (`scripts/battery_guard.py`):**
+  - A hidden module that watches charge level every 30s and acts **only while discharging**.
+  - Below **20%** it sends one critical `notify-send` reminder ("plug in soon"); below **5%**
+    it sends an urgent warning and then `systemctl suspend`s — suspend-to-RAM keeps every
+    process in memory so you can pick up where you left off when you wake the machine.
+  - A 15-minute cooldown prevents an immediate re-suspend loop after you resume while still
+    unplugged. Charging, or climbing back above 20%, re-arms both alerts.
 - **🪟 Workspace App Icons (`hyprland/workspaces`):**
   - Each workspace button shows its ID **plus the real app icon(s)** of the windows open there
     (e.g. `1 󰄮` for a terminal, `2 🌐` for a browser), powered by Waybar's native
@@ -127,6 +134,11 @@ A sleek, ultra-compact Waybar configuration (26px min-height) designed for **Hyp
 | | `bluetooth` | `󰂯` on / `󰂲` off/disabled / `󰂱` connected | Launch `kitty bluetoothctl` | — | Controller + `num_connections` / `{device_enumerate}` |
 | | `custom/numlock` | `●` **NumLock** | — | — | `ON` / `OFF` (polled `0.2s` via `scripts/numlock.py`) |
 
+> [!NOTE]
+> `custom/battery-guard` is also on the right, but intentionally invisible (collapsed in
+> `style.css`). It only runs `scripts/battery_guard.py` every 30s; see the Low-Battery Guard
+> feature above and the customization section for its thresholds.
+
 ---
 
 ## 🎨 Color Palette & Theming
@@ -165,7 +177,7 @@ To ensure all custom scripts and interactive modules function properly, install 
 
 ```bash
 # Core Waybar & System Tools (Arch / Hyprland)
-sudo pacman -S waybar hyprland kitty pulseaudio-utils networkmanager bluez-utils jq libnotify
+sudo pacman -S waybar hyprland kitty pulseaudio-utils networkmanager bluez-utils jq libnotify dunst
 
 # Python & GTK3 (for App Drawer, Weather & NumLock)
 sudo pacman -S python python-requests python-gobject gtk3
@@ -279,6 +291,16 @@ The temperature chip polls every 5s (the `interval` in the `custom/cpu-temp`
 block). Raise it if you want a lower wake-up rate; lower it towards 1s to
 track a live `btop` reading as closely as possible.
 
+The low-battery guard keeps its thresholds in `scripts/battery_guard.py`:
+```python
+LOW = 20       # notify below this percentage
+CRITICAL = 5   # suspend below this percentage
+SUSPEND_COOLDOWN = 15 * 60  # seconds to wait before suspending again
+```
+The `interval` in the `custom/battery-guard` block (`30s`) controls how often the
+check runs. Make sure a notification daemon (e.g. `dunst`) is running and that your
+user is allowed to suspend through logind; otherwise the suspend call is a no-op.
+
 ### 3. Change Bar Height or Position
 In `config.jsonc` (lines 2–4):
 ```jsonc
@@ -325,6 +347,7 @@ Edit `style.css`:
     ├── 📜 gen_applist.sh      # Scans .desktop files and classifies source (pacman/AUR/flatpak/snap)
     ├── 📜 launch_drawer.sh    # Background detached launcher for app drawer
     ├── 🐍 battery_health.py   # Pack health (charge_full / charge_full_design) emitter
+    ├── 🐍 battery_guard.py    # Low-battery notify + suspend-to-RAM watcher (headless)
     ├── 🐍 cpu_temp.py         # Average CPU temperature (package + per-core sensors) emitter
     ├── 🐍 numlock.py          # Real-time /sys/class/leds NumLock state emitter
     └── 🐍 weather.py          # WeatherAPI parser with tooltip & notification payload
